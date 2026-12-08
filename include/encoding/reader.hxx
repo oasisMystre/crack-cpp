@@ -1,0 +1,28 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+
+class BufReader {
+private:
+  const uint8_t *data;
+  size_t size;
+  size_t offset;
+
+public:
+  uint8_t read_u8();
+  uint16_t read_u16();
+  uint32_t read_u32();
+  uint64_t read_u64();
+
+  int8_t read_i8();
+  int16_t read_i16();
+  int32_t read_i32();
+  int64_t read_i64();
+
+  std::unique_ptr<uint8_t[]> read_buffer(const size_t size);
+
+  size_t length() const;
+};

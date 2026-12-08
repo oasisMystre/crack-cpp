@@ -5,7 +5,6 @@
 #include <iostream>
 #include <netinet/in.h>
 #include <string>
-#include <sys/_types/_ssize_t.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <thread>
@@ -14,15 +13,23 @@
 void handle_outbound(const int fd) {
   while (true) {
     std::string message;
-    std::getline(std::cin, message);
+    if (!std::getline(std::cin, message))
+      break;
+
+    message.push_back('\n');
 
     size_t sent = 0;
 
     while (sent < message.size()) {
       ssize_t bytes = send(fd, message.data() + sent, message.size() - sent, 0);
 
-      if (bytes <= 0)
-        break;
+      if (bytes < 0 && errno == EINTR)
+        continue;
+
+      if (bytes <= 0) {
+        perror("send failed");
+        return;
+      }
 
       sent += static_cast<size_t>(bytes);
     }

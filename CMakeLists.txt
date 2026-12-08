@@ -8,15 +8,28 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(3DLibrary)
+add_library(GraphicsLibrary)
 
-target_sources(3DLibrary
+target_sources(GraphicsLibrary
   PRIVATE
-    src/vector2.cxx
-    src/vector3.cxx
+    src/graphics/vector2.cxx
+    src/graphics/vector3.cxx
 )
 
-target_include_directories(3DLibrary
+target_include_directories(GraphicsLibrary
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+add_library(EncodingLibrary)
+
+target_sources(EncodingLibrary 
+  PRIVATE 
+    src/encoding/reader.cxx
+    src/encoding/writer.cxx
+)
+
+target_include_directories(EncodingLibrary
   PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
@@ -27,5 +40,6 @@ add_executable(bin
 
 target_link_libraries(bin
   PRIVATE
-    3DLibrary
+    GraphicsLibrary
+    EncodingLibrary
 )

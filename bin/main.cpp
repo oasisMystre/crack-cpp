@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include "3d/vector3.hxx"
+#include "graphics/vector3.hxx"
 
 int main() {
 

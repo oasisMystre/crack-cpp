@@ -1,7 +1,7 @@
 #include <cmath>
 #include <iostream>
 
-#include "3d/vector3.hxx"
+#include "graphics/vector3.hxx"
 
 template <typename T> Vector3<T>::Vector3(T x, T y, T z) : x(x), y(y), z(z) {}
 

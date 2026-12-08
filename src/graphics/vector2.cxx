@@ -1,7 +1,7 @@
 #include <cmath>
 #include <iostream>
 
-#include "3d/vector2.hxx"
+#include "graphics/vector2.hxx"
 
 template <typename T> Vector2<T>::Vector2(T x, T y) : x(x), y(y) {}
 

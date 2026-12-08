@@ -42,6 +42,9 @@ bool send_message(const std::shared_ptr<Client> &client,
     ssize_t sent = send(client->fd, message.data() + total_sent,
                         message.size() - total_sent, 0);
 
+    if (sent < 0 && errno == EINTR)
+      continue;
+
     if (sent <= 0) {
       shutdown(client->fd, SHUT_RDWR);
       return false;
