@@ -34,6 +34,19 @@ target_include_directories(EncodingLibrary
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
+add_library(PduLibrary)
+
+target_sources(PduLibrary 
+  PRIVATE 
+    src/chat/pdu/client_info.cxx
+    src/chat/pdu/message.cxx
+)
+
+target_include_directories(PduLibrary
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
 add_executable(bin
   bin/main.cpp
 )
@@ -42,4 +55,5 @@ target_link_libraries(bin
   PRIVATE
     GraphicsLibrary
     EncodingLibrary
+    PduLibrary
 )
