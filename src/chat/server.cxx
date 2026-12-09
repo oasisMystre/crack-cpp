@@ -1,13 +1,19 @@
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <cerrno>
 #include <csignal>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <future>
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <string>
+#include <sys/_types/_ssize_t.h>
 #include <sys/signal.h>
 #include <thread>
 #include <vector>
@@ -17,10 +23,15 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "chat/pdu/client_info.hxx"
+#include "chat/pdu/connect.hxx"
+
 struct Client {
-  int fd;
+  const int fd;
+
   std::mutex lock;
   std::atomic<bool> closed{false};
+  std::optional<ClientInfo> client_info;
 
   explicit Client(int fd) : fd(fd) {}
 };
@@ -95,37 +106,72 @@ void remove_client(Server &server, const std::shared_ptr<Client> &client) {
   std::cout << "Client disconnected: " << client->fd << '\n';
 }
 
-void handle_client(Server &server, std::shared_ptr<Client> client) {
-  char buffer[1024];
-  std::string pending;
+void handle_client(Server &server, std::shared_ptr<Client> client,
+                   std::promise<Connect> connect_promise) {
+  constexpr uint8_t FRAME_HEADER_SIZE = 4;
+  constexpr uint8_t PDU_HEADER_SIZE = 4;
 
-  std::cout << "client connected: " << client->fd << '\n';
+  std::vector<uint8_t> pending;
+  std::array<uint8_t, 4096> buffer{};
 
   while (true) {
-    ssize_t bytes_received = recv(client->fd, buffer, sizeof(buffer), 0);
+    ssize_t bytes_received = recv(client->fd, buffer.data(), buffer.size(), 0);
 
-    if (bytes_received <= 0)
-      break;
-
-    pending.append(buffer, bytes_received);
-
-    if (pending.size() > 4096)
-      break;
-
-    size_t newline;
-
-    while ((newline = pending.find('\n')) != std::string::npos) {
-      std::string message = pending.substr(0, newline);
-      pending.erase(0, newline + 1);
-
-      if (message.empty())
+    if (bytes_received == 0) {
+      if (errno == EINTR)
         continue;
 
-      std::cout << "[client " << client->fd << "] " << message << '\n';
-
-      message.push_back('\n');
-      broadcast(server, client->fd, message);
+      perror("socket closed");
+      break;
     }
+
+    if (bytes_received == 0) {
+      if (!pending.empty())
+        std::runtime_error("Connection closed with incomplete frame");
+
+      break;
+    }
+
+    pending.insert(pending.begin(), buffer.begin(),
+                   buffer.begin() + bytes_received);
+
+    size_t consumed = 0;
+
+    while (pending.size() - consumed >= FRAME_HEADER_SIZE) {
+      const uint8_t *frame = pending.data() + consumed;
+      uint32_t payload_size = (static_cast<uint32_t>(pending[0]) << 24) |
+                              (static_cast<uint32_t>(pending[1]) << 16) |
+                              (static_cast<uint32_t>(pending[2]) << 8) |
+                              static_cast<uint32_t>(pending[3]);
+
+      if (payload_size > MAX_DATA_SIZE)
+        throw std::overflow_error("Frame too large");
+
+      if (payload_size < PDU_HEADER_SIZE)
+        throw std::length_error("expect pdu size with 4 bytes length");
+
+      size_t frame_size = FRAME_HEADER_SIZE + static_cast<size_t>(payload_size);
+
+      if (pending.size() - consumed < frame_size)
+        break;
+
+      const uint8_t *payload = frame + FRAME_HEADER_SIZE;
+      BufReader reader(payload, payload_size);
+
+      std::array<char, 8> header;
+      reader.read_buffer(header.data(), header.size());
+
+      /// consume
+      ///
+
+      if (reader.length() != 0)
+        throw std::runtime_error("unexpected trailing packet data");
+
+      consumed += frame_size;
+    }
+
+    if (consumed > 0)
+      pending.erase(pending.begin(), pending.begin() + consumed);
   }
 
   remove_client(server, client);

@@ -22,8 +22,8 @@
 #include "chat/pdu/connect.hxx"
 #include "chat/pdu/message.hxx"
 #include "chat/pdu/serializer.hxx"
+#include "chat/tcp.hxx"
 #include "encoding/reader.hxx"
-#include "encoding/writer.hxx"
 
 int send_message(int fd, const uint8_t *message, size_t size) {
   size_t sent = 0;
@@ -53,8 +53,7 @@ int register_client(const int fd) {
   Connect connect(username);
   const std::vector<uint8_t> data = encode(connect);
 
-  return send_message(fd, reinterpret_cast<const uint8_t *>(data.data()),
-                      data.size());
+  return send_message(fd, data.data(), data.size());
 }
 
 void handle_outbound(const int fd, const ClientInfo client_info) {
@@ -75,94 +74,38 @@ void handle_outbound(const int fd, const ClientInfo client_info) {
 
 void handle_incoming(const int fd,
                      std::promise<ClientInfo> &client_info_promise) {
-  constexpr size_t FRAME_HEADER_SIZE = 4;
-  constexpr size_t PDU_HEADER_SIZE = 8;
-
-  std::array<uint8_t, 4086> buffer{};
-  std::vector<uint8_t> pending;
 
   bool client_registered = false;
 
   try {
-    while (true) {
-      ssize_t bytes_received = recv(fd, buffer.data(), buffer.size(), 0);
-      if (bytes_received < 0) {
-        if (errno == EINTR)
-          continue;
+    process_packet(fd, [&client_registered,
+                        &client_info_promise](const std::array<char, 8> &header,
+                                              BufReader &reader) {
+      if (header == ClientInfo::HEADER_MAGIC) {
+        if (client_registered)
+          throw std::runtime_error("client is already registered");
 
-        perror("recv packet failed");
-        break;
-      }
+        ClientInfo client_info;
+        client_info.decode(reader);
+        client_info_promise.set_value(client_info);
 
-      if (bytes_received == 0) {
-        if (!pending.empty())
-          throw std::runtime_error("Connection closed with incomplete frame");
+        client_registered = true;
+      } else if (header == Message::HEADER_MAGIC) {
+        if (!client_registered)
+          throw std::runtime_error("server sent message before registering");
 
-        break;
-      }
+        Message message;
+        message.decode(reader);
 
-      pending.insert(pending.end(), buffer.begin(),
-                     buffer.begin() + bytes_received);
+        std::cout << "[" << message.client_info.username << "] " << message.text
+                  << "\n";
+      } else
+        throw std::runtime_error("unimplemented header from packet " +
+                                 std::string(header.data(), header.size()));
+    });
 
-      size_t consumed = 0;
-
-      while (pending.size() - consumed >= FRAME_HEADER_SIZE) {
-        const uint8_t *frame = pending.data() + consumed;
-
-        uint32_t payload_size = (static_cast<uint32_t>(pending[0]) << 24) |
-                                (static_cast<uint32_t>(pending[1]) << 16) |
-                                (static_cast<uint32_t>(pending[2]) << 8) |
-                                static_cast<uint32_t>(pending[3]);
-
-        if (payload_size > MAX_DATA_SIZE)
-          throw std::overflow_error("Frame too large");
-
-        if (payload_size < PDU_HEADER_SIZE)
-          throw std::length_error("expect pdu size with 4 bytes length");
-
-        size_t frame_size =
-            FRAME_HEADER_SIZE + static_cast<size_t>(payload_size);
-
-        if (pending.size() - consumed < frame_size)
-          break;
-
-        const uint8_t *payload = frame + FRAME_HEADER_SIZE;
-        BufReader reader(payload, payload_size);
-
-        std::array<char, 8> header;
-        reader.read_buffer(header.data(), header.size());
-
-        if (header == ClientInfo::HEADER_MAGIC) {
-          if (client_registered)
-            throw std::runtime_error("Unexpected duplicate ClientInfo");
-
-          ClientInfo client_info;
-          client_info.decode(reader);
-
-          client_info_promise.set_value(std::move(client_info));
-
-          client_registered = true;
-        } else if (header == Message::HEADER_MAGIC) {
-          if (!client_registered)
-            throw std::runtime_error("Received Message before ClientInfo");
-
-          Message message;
-          message.decode(reader);
-
-          std::cout << "[" << message.client_info.username << "] "
-                    << message.text << "\n";
-        } else
-          throw std::runtime_error("Unknown packet type");
-
-        if (reader.length() != 0)
-          throw std::runtime_error("Unexpected trailing packet data");
-
-        consumed += frame_size;
-      }
-
-      if (consumed > 0)
-        pending.erase(pending.begin(), pending.begin() + consumed);
-    }
+    if (!client_registered)
+      throw std::runtime_error("Connection closed before registration");
   } catch (const std::exception &error) {
     if (!client_registered) {
       try {
