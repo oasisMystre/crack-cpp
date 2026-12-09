@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 
 class BufReader {
 private:
@@ -12,6 +11,8 @@ private:
   size_t offset;
 
 public:
+  explicit BufReader(const uint8_t *data, const size_t size);
+
   uint8_t read_u8();
   uint16_t read_u16();
   uint32_t read_u32();
@@ -22,7 +23,8 @@ public:
   int32_t read_i32();
   int64_t read_i64();
 
-  std::unique_ptr<uint8_t[]> read_buffer(const size_t size);
+  template <typename T>
+  void read_buffer(const T *destination, const size_t size);
 
   size_t length() const;
 };

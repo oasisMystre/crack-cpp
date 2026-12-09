@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 #include "encoding/utility.hxx"
 #include "encoding/writer.hxx"
@@ -45,3 +47,5 @@ const uint8_t *BufWriter::data() const { return buffer.data(); }
 size_t BufWriter::size() const { return buffer.size(); }
 
 size_t BufWriter::capacity() const { return buffer.capacity(); }
+
+std::vector<uint8_t> BufWriter::take() { return std::move(buffer); }

@@ -4,12 +4,14 @@
 #include <cstdint>
 #include <vector>
 
+constexpr uint32_t MAX_DATA_SIZE = 1u << 20;
+
 class BufWriter {
 private:
   std::vector<uint8_t> buffer;
 
 public:
-  explicit BufWriter(size_t initial_capacity = 256);
+  explicit BufWriter(size_t initial_capacity);
 
   void write_u8(const uint8_t &value);
   void write_u16(const uint16_t &value);
@@ -26,4 +28,6 @@ public:
   const uint8_t *data() const;
   size_t size() const;
   size_t capacity() const;
+
+  std::vector<uint8_t> take();
 };

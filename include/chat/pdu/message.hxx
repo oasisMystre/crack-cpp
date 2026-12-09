@@ -4,18 +4,19 @@
 #include "serializer.hxx"
 
 class Message : public Serializer {
-private:
+public:
   static constexpr Header HEADER_MAGIC = {'M', 'e', 's', 's',
                                           'a', 'g', 'e', '\0'};
 
-protected:
-  Header header_magic() const override { return HEADER_MAGIC; }
-
-public:
   std::string text;
   ClientInfo client_info;
 
-  size_t size() const;
+  Message() = default;
+  explicit Message(const std::string &text, ClientInfo client_info);
+
+  const size_t size() const override;
   void encode(BufWriter &writer) const override;
   void decode(BufReader &reader) override;
+
+  Header header_magic() const override { return HEADER_MAGIC; }
 };

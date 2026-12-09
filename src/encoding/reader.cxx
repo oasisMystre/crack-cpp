@@ -1,11 +1,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 
 #include "encoding/error.hxx"
 #include "encoding/reader.hxx"
 #include "encoding/utility.hxx"
+
+BufReader::BufReader(const uint8_t *data, const size_t size)
+    : data(data), size(size) {}
 
 #define DEFINE_READ_INTEGER(name, type)                                        \
   type BufReader::name() {                                                     \
@@ -28,18 +30,15 @@ DEFINE_READ_INTEGER(read_u16, uint16_t)
 DEFINE_READ_INTEGER(read_u32, uint32_t)
 DEFINE_READ_INTEGER(read_u64, uint64_t)
 
-std::unique_ptr<uint8_t[]> BufReader::read_buffer(const size_t size) {
-  if (offset > this->size or this->size - offset < size) {
+template <typename T>
+void BufReader::read_buffer(const T *destination, const size_t size) {
+  if (offset > this->size or this->size - offset < size)
     throw BufferUnderflow("BufReader: insufficient buffer data");
-  }
 
-  std::unique_ptr<uint8_t[]> buffer = std::make_unique<uint8_t[]>(size);
-
-  memcpy(buffer.get(), data + offset, size);
-
+  memcpy(destination, data + offset, size);
   offset += size;
 
-  return buffer;
+  return;
 }
 
 size_t BufReader::length() const { return size - offset; }
