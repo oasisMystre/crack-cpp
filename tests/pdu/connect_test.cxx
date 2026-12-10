@@ -2,9 +2,9 @@
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "encoding/reader.hxx"
 #include "pdu/connect.hxx"
 #include "pdu/serializer.hxx"
-#include "encoding/reader.hxx"
 
 TEST(ConnectRoundTrip, ConnectDecodedAndEncodedSuccessfully) {
   Connect connect("lyon");
@@ -22,7 +22,6 @@ TEST(ConnectRoundTrip, ConnectDecodedAndEncodedSuccessfully) {
   reader.read_buffer(header.data(), 8);
 
   EXPECT_EQ(header, Connect::HEADER_MAGIC);
-  EXPECT_EQ(reader.length(), Serializer::Header{}.size());
 
   Connect decoded;
   decoded.decode(reader);

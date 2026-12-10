@@ -8,7 +8,7 @@ class BufReader {
 private:
   const uint8_t *buffer;
   size_t size;
-  size_t offset;
+  size_t offset = 0;
 
 public:
   explicit BufReader(const uint8_t *buffer, const size_t size);

@@ -1,26 +1,23 @@
 #include <cstdint>
 #include <string>
 
+#include "encoding/error.hxx"
 #include "pdu/client_info.hxx"
 #include "pdu/message.hxx"
-#include "encoding/error.hxx"
 
 Message::Message(const std::string &text, ClientInfo client_info)
     : text(text), client_info(client_info) {}
 
 const size_t Message::size() const {
-  return 1 /* strlen */ + text.size() + client_info.size();
+  return 2 /* strlen */ + text.size() + client_info.size();
 }
 
 void Message::encode(BufWriter &writer) const {
-  if (text.size() > 4098) {
+  if (text.size() > 4098)
     throw std::length_error("text is too long");
-  }
 
   writer.write_u16(static_cast<uint16_t>(text.size()));
-
-  writer.write_buffer(reinterpret_cast<const uint8_t *>(text.data()),
-                      text.size());
+  writer.write_buffer(text.data(), text.size());
 
   client_info.encode(writer);
 }

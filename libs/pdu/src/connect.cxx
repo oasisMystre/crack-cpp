@@ -18,7 +18,7 @@ void Connect::encode(BufWriter &writer) const {
 }
 
 void Connect::decode(BufReader &reader) {
-  uint8_t length = reader.read_u16();
+  uint8_t length = reader.read_u8();
 
   if (length > 255)
     throw std::length_error("Connect: text is too long");
