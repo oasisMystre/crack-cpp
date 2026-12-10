@@ -1,8 +1,10 @@
+#pragma once
+
 #include <cstdint>
 #include <functional>
 #include <vector>
 
-#include "chat/tcp.hxx"
+#include "async/utility.hxx"
 #include "encoding/reader.hxx"
 
 class PacketProcessor {

@@ -8,52 +8,40 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(GraphicsLibrary)
+add_executable(main)
 
-target_sources(GraphicsLibrary
+target_sources(main
   PRIVATE
+    src/main.cpp
     src/graphics/vector2.cxx
     src/graphics/vector3.cxx
-)
 
-target_include_directories(GraphicsLibrary
-  PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
+    src/async/utility.cxx
 
-add_library(EncodingLibrary)
-
-target_sources(EncodingLibrary 
-  PRIVATE 
     src/encoding/reader.cxx
     src/encoding/writer.cxx
-)
 
-target_include_directories(EncodingLibrary
-  PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-
-add_library(PduLibrary)
-
-target_sources(PduLibrary 
-  PRIVATE 
+    src/chat/server.cxx
+    src/chat/client.cxx
     src/chat/pdu/client_info.cxx
     src/chat/pdu/message.cxx
+    src/chat/pdu/connect.cxx
+
+    src/tcp/packet.cxx
 )
 
-target_include_directories(PduLibrary
+target_include_directories(main
   PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-add_executable(bin
-  bin/main.cpp
-)
+# add_executable(bin
+# 
+# )
 
-target_link_libraries(bin
-  PRIVATE
-    GraphicsLibrary
-    EncodingLibrary
-    PduLibrary
-)
+# target_link_libraries(bin
+#   PRIVATE
+#     GraphicsLibrary
+#     EncodingLibrary
+#     PduLibrary
+# )

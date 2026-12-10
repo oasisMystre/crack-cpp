@@ -1,5 +1,4 @@
 #include <cstdint>
-#include <memory>
 #include <string>
 
 #include "chat/pdu/connect.hxx"
@@ -27,6 +26,7 @@ void Connect::decode(BufReader &reader) {
   if (reader.length() < length)
     throw BufferUnderflow("Connect: incomplete username payload");
 
-  std::shared_ptr<uint8_t[]> rest = reader.read_buffer(length);
-  username.assign(reinterpret_cast<const char *>(rest.get()), length);
+  char *rest;
+  reader.read_buffer(rest, length);
+  username.assign(rest, length);
 }

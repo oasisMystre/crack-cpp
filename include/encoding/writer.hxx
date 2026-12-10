@@ -23,7 +23,7 @@ public:
   void write_i32(const int32_t &value);
   void write_i64(const int64_t &value);
 
-  void write_buffer(const uint8_t *buffer, size_t size);
+  void write_buffer(const void *buffer, size_t size);
 
   const uint8_t *data() const;
   size_t size() const;

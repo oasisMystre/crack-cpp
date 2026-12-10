@@ -6,14 +6,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
 #include <functional>
-#include <future>
 #include <iostream>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
 #include <string>
-#include <sys/_types/_ssize_t.h>
 #include <sys/signal.h>
 #include <thread>
 #include <vector>
@@ -23,35 +22,21 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "chat/pdu/client_info.hxx"
 #include "chat/pdu/connect.hxx"
+#include "chat/pdu/message.hxx"
+#include "chat/server.hxx"
+#include "tcp/packet.hxx"
 
-struct Client {
-  const int fd;
-
-  std::mutex lock;
-  std::atomic<bool> closed{false};
-  std::optional<ClientInfo> client_info;
-
-  explicit Client(int fd) : fd(fd) {}
-};
-
-struct Server {
-  std::mutex lock;
-  std::vector<std::shared_ptr<Client>> clients;
-};
-
-bool send_message(const std::shared_ptr<Client> &client,
-                  const std::string &message) {
+bool send_message(const std::shared_ptr<Client> &client, const uint8_t *message,
+                  const size_t size) {
   std::lock_guard<std::mutex> guard(client->lock);
 
   if (client->closed.load())
     return false;
 
   size_t total_sent = 0;
-  while (total_sent < message.size()) {
-    ssize_t sent = send(client->fd, message.data() + total_sent,
-                        message.size() - total_sent, 0);
+  while (total_sent < size) {
+    ssize_t sent = send(client->fd, message + total_sent, size - total_sent, 0);
 
     if (sent < 0 && errno == EINTR)
       continue;
@@ -67,7 +52,8 @@ bool send_message(const std::shared_ptr<Client> &client,
   return true;
 }
 
-void broadcast(Server &server, const int fd, const std::string &message) {
+void broadcast(Server &server, const int fd, const uint8_t *message,
+               const size_t size) {
   std::vector<std::shared_ptr<Client>> clients;
 
   {
@@ -79,7 +65,7 @@ void broadcast(Server &server, const int fd, const std::string &message) {
     if (client->fd == fd)
       continue;
 
-    send_message(client, message);
+    send_message(client, message, size);
   }
 }
 
@@ -106,94 +92,87 @@ void remove_client(Server &server, const std::shared_ptr<Client> &client) {
   std::cout << "Client disconnected: " << client->fd << '\n';
 }
 
-void handle_client(Server &server, std::shared_ptr<Client> client,
-                   std::promise<Connect> connect_promise) {
-  constexpr uint8_t FRAME_HEADER_SIZE = 4;
-  constexpr uint8_t PDU_HEADER_SIZE = 4;
+void handle_client(Server &server, std::shared_ptr<Client> client) {
+  try {
+    PacketProcessor processor;
+    std::shared_ptr<CancellationToken> cancellation_token =
+        CancellationToken::create();
 
-  std::vector<uint8_t> pending;
-  std::array<uint8_t, 4096> buffer{};
+    while (!cancellation_token->is_cancelled()) {
+      processor.process_packet(
+          *cancellation_token, client->fd,
+          [&client, &server](const std::array<char, 8> header,
+                             BufReader &reader) {
+            if (header == Connect::HEADER_MAGIC) {
 
-  while (true) {
-    ssize_t bytes_received = recv(client->fd, buffer.data(), buffer.size(), 0);
+              Connect connect;
+              connect.decode(reader);
 
-    if (bytes_received == 0) {
-      if (errno == EINTR)
-        continue;
+              ClientInfo client_info(client->fd, connect.username);
+              std::vector<uint8_t> data = encode(client_info);
 
-      perror("socket closed");
-      break;
+              {
+                std::lock_guard<std::mutex> guard(client->lock);
+
+                if (client->client_info.has_value())
+                  throw std::runtime_error("client already connected");
+
+                client->client_info.emplace(std::move(client_info));
+              }
+
+              if (!send_message(client, data.data(), data.size()))
+                throw std::runtime_error("failed to send client information");
+            } else if (header == Message::HEADER_MAGIC) {
+              {
+                std::lock_guard<std::mutex> guard(client->lock);
+                if (!client->client_info.has_value())
+                  throw std::runtime_error("client not registered");
+              }
+
+              BufWriter writer(PacketProcessor::FRAME_HEADER_SIZE +
+                               PacketProcessor::PDU_HEADER_SIZE +
+                               reader.length());
+              writer.write_u32(PacketProcessor::PDU_HEADER_SIZE +
+                               reader.length());
+              writer.write_buffer(Message::HEADER_MAGIC.data(),
+                                  Message::HEADER_MAGIC.size());
+              writer.write_buffer(reader.data(), reader.length());
+
+              broadcast(server, client->fd, writer.data(), writer.size());
+            } else
+              throw std::runtime_error(
+                  "unimplemented packet type " +
+                  std::string(header.data(), header.size()));
+          });
     }
-
-    if (bytes_received == 0) {
-      if (!pending.empty())
-        std::runtime_error("Connection closed with incomplete frame");
-
-      break;
-    }
-
-    pending.insert(pending.begin(), buffer.begin(),
-                   buffer.begin() + bytes_received);
-
-    size_t consumed = 0;
-
-    while (pending.size() - consumed >= FRAME_HEADER_SIZE) {
-      const uint8_t *frame = pending.data() + consumed;
-      uint32_t payload_size = (static_cast<uint32_t>(pending[0]) << 24) |
-                              (static_cast<uint32_t>(pending[1]) << 16) |
-                              (static_cast<uint32_t>(pending[2]) << 8) |
-                              static_cast<uint32_t>(pending[3]);
-
-      if (payload_size > MAX_DATA_SIZE)
-        throw std::overflow_error("Frame too large");
-
-      if (payload_size < PDU_HEADER_SIZE)
-        throw std::length_error("expect pdu size with 4 bytes length");
-
-      size_t frame_size = FRAME_HEADER_SIZE + static_cast<size_t>(payload_size);
-
-      if (pending.size() - consumed < frame_size)
-        break;
-
-      const uint8_t *payload = frame + FRAME_HEADER_SIZE;
-      BufReader reader(payload, payload_size);
-
-      std::array<char, 8> header;
-      reader.read_buffer(header.data(), header.size());
-
-      /// consume
-      ///
-
-      if (reader.length() != 0)
-        throw std::runtime_error("unexpected trailing packet data");
-
-      consumed += frame_size;
-    }
-
-    if (consumed > 0)
-      pending.erase(pending.begin(), pending.begin() + consumed);
+  } catch (const std::exception &error) {
+    std::cerr << "Client error (" << client->fd << "): " << error.what()
+              << '\n';
   }
 
   remove_client(server, client);
 }
 
-int main(void) {
+int run_server(void) {
   std::signal(SIGPIPE, SIG_IGN);
 
-  Server server{
-      .lock = std::mutex{},
-      .clients = std::vector<std::shared_ptr<Client>>{},
-  };
-
+  Server server;
   int server_fd = socket(AF_INET, SOCK_STREAM, 0);
 
   if (server_fd == -1) {
     perror("socket initialization failed");
+
     return 1;
   }
 
   int reuse = 1;
-  setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+  if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) ==
+      -1) {
+    perror("setsockopt failed");
+    close(server_fd);
+
+    return 1;
+  }
 
   sockaddr_in server_address{.sin_family = AF_INET,
                              .sin_port = htons(8080),
@@ -205,12 +184,14 @@ int main(void) {
            sizeof(server_address)) == -1) {
     perror("socket bind failed");
     close(server_fd);
+
     return 1;
   }
 
   if (listen(server_fd, 10) == -1) {
     perror("socket listen failed");
     close(server_fd);
+
     return 1;
   }
 
@@ -225,9 +206,11 @@ int main(void) {
                &client_length);
 
     if (client_fd == -1) {
+      if (errno == EINTR)
+        continue;
+
       perror("client socket accept failed");
-      close(server_fd);
-      return 1;
+      break;
     }
 
     std::shared_ptr<Client> client = std::make_shared<Client>(client_fd);

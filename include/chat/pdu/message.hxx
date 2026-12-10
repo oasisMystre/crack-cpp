@@ -1,3 +1,5 @@
+#pragma once 
+
 #include <string>
 
 #include "chat/pdu/client_info.hxx"

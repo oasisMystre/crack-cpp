@@ -1,3 +1,5 @@
+#pragma once 
+
 #include "chat/pdu/serializer.hxx"
 #include <string>
 
@@ -9,6 +11,7 @@ public:
 
   std::string username;
 
+  Connect() = default;
   explicit Connect(const std::string &username);
 
   const size_t size() const override;

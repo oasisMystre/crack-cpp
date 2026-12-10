@@ -6,12 +6,12 @@
 
 class BufReader {
 private:
-  const uint8_t *data;
+  const uint8_t *buffer;
   size_t size;
   size_t offset;
 
 public:
-  explicit BufReader(const uint8_t *data, const size_t size);
+  explicit BufReader(const uint8_t *buffer, const size_t size);
 
   uint8_t read_u8();
   uint16_t read_u16();
@@ -23,8 +23,9 @@ public:
   int32_t read_i32();
   int64_t read_i64();
 
-  template <typename T>
-  void read_buffer(const T *destination, const size_t size);
+  template <typename T> void read_buffer(T *destination, const size_t size);
 
   size_t length() const;
+
+  const uint8_t *data() const;
 };

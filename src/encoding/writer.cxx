@@ -29,7 +29,7 @@ DEFINE_WRITE_INTEGER(write_i16, int16_t)
 DEFINE_WRITE_INTEGER(write_i32, int32_t)
 DEFINE_WRITE_INTEGER(write_i64, int64_t)
 
-void BufWriter::write_buffer(const uint8_t *data, size_t length) {
+void BufWriter::write_buffer(const void *data, size_t length) {
   if (length == 0)
     return;
 

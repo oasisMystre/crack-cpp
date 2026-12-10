@@ -6,8 +6,8 @@
 #include "encoding/reader.hxx"
 #include "encoding/utility.hxx"
 
-BufReader::BufReader(const uint8_t *data, const size_t size)
-    : data(data), size(size) {}
+BufReader::BufReader(const uint8_t *buffer, const size_t size)
+    : buffer(buffer), size(size) {}
 
 #define DEFINE_READ_INTEGER(name, type)                                        \
   type BufReader::name() {                                                     \
@@ -15,7 +15,7 @@ BufReader::BufReader(const uint8_t *data, const size_t size)
     if (offset > size or size - offset < data_size) {                          \
       throw BufferUnderflow("BufReader: insufficient data for " #type);        \
     }                                                                          \
-    type value = read<type>(data + offset);                                    \
+    type value = read<type>(buffer + offset);                                  \
     offset += data_size;                                                       \
     return value;                                                              \
   }
@@ -31,14 +31,17 @@ DEFINE_READ_INTEGER(read_u32, uint32_t)
 DEFINE_READ_INTEGER(read_u64, uint64_t)
 
 template <typename T>
-void BufReader::read_buffer(const T *destination, const size_t size) {
+void BufReader::read_buffer(T *destination, const size_t size) {
   if (offset > this->size or this->size - offset < size)
     throw BufferUnderflow("BufReader: insufficient buffer data");
 
-  memcpy(destination, data + offset, size);
+  memcpy(destination, buffer + offset, size);
   offset += size;
 
   return;
 }
 
+const uint8_t *BufReader::data() const { return buffer; }
 size_t BufReader::length() const { return size - offset; }
+
+template void BufReader::read_buffer<char>(char *, const size_t);
