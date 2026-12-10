@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <stdexcept>
 
 #include "encoding/error.hxx"
 #include "encoding/reader.hxx"
@@ -32,6 +33,9 @@ DEFINE_READ_INTEGER(read_u64, uint64_t)
 
 template <typename T>
 void BufReader::read_buffer(T *destination, const size_t size) {
+  if (size > 0 && destination == nullptr)
+    throw std::invalid_argument("BufReader: null destination");
+
   if (offset > this->size or this->size - offset < size)
     throw BufferUnderflow("BufReader: insufficient buffer data");
 

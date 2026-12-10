@@ -3,7 +3,6 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <vector>
 
 class CancellationToken
@@ -13,11 +12,10 @@ private:
 
   std::mutex lock;
 
-  std::optional<std::weak_ptr<CancellationToken>> parent;
+  std::weak_ptr<CancellationToken> parent;
   std::vector<std::shared_ptr<CancellationToken>> children;
 
-  explicit CancellationToken(
-      std::optional<std::weak_ptr<CancellationToken>> parent);
+  explicit CancellationToken(std::weak_ptr<CancellationToken> parent);
 
   void remove_child(const CancellationToken *child);
 

@@ -38,8 +38,7 @@ template <typename T> std::vector<uint8_t> encode(const T &serializer) {
   writer.write_u32(message_size);
 
   Serializer::Header header = serializer.header_magic();
-  writer.write_buffer(reinterpret_cast<const uint8_t *>(header.data()),
-                      header.size());
+  writer.write_buffer(header.data(), header.size());
 
   serializer.encode(writer);
 

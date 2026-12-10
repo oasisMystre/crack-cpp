@@ -8,40 +8,26 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+add_subdirectory(libs)
+
 add_executable(main)
 
 target_sources(main
   PRIVATE
     src/main.cpp
-    src/graphics/vector2.cxx
-    src/graphics/vector3.cxx
-
-    src/async/utility.cxx
-
-    src/encoding/reader.cxx
-    src/encoding/writer.cxx
-
-    src/chat/server.cxx
     src/chat/client.cxx
-    src/chat/pdu/client_info.cxx
-    src/chat/pdu/message.cxx
-    src/chat/pdu/connect.cxx
-
-    src/tcp/packet.cxx
+    src/chat/server.cxx
 )
 
-target_include_directories(main
-  PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+target_link_libraries(main
+  PRIVATE 
+    AsyncLibrary 
+    EncodingLibrary
+    PduLibrary
+    TcpLibrary
 )
 
-# add_executable(bin
-# 
-# )
 
-# target_link_libraries(bin
-#   PRIVATE
-#     GraphicsLibrary
-#     EncodingLibrary
-#     PduLibrary
-# )
+# Testing
+enable_testing()
+add_subdirectory(tests)

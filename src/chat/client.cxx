@@ -19,9 +19,9 @@
 #include <unistd.h>
 #include <vector>
 
-#include "chat/client.hxx"
-#include "chat/pdu/connect.hxx"
-#include "chat/pdu/message.hxx"
+#include "client.hxx"
+#include "pdu/connect.hxx"
+#include "pdu/message.hxx"
 #include "tcp/packet.hxx"
 
 int send_message(int fd, const uint8_t *message, size_t size) {

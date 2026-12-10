@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "chat/pdu/client_info.hxx"
+#include "pdu/client_info.hxx"
 #include "encoding/reader.hxx"
 #include "encoding/writer.hxx"
 

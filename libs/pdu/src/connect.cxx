@@ -1,7 +1,7 @@
 #include <cstdint>
 #include <string>
 
-#include "chat/pdu/connect.hxx"
+#include "pdu/connect.hxx"
 #include "encoding/error.hxx"
 
 Connect::Connect(const std::string &username) : username(username) {}

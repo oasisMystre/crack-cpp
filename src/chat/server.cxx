@@ -22,9 +22,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "chat/pdu/connect.hxx"
-#include "chat/pdu/message.hxx"
-#include "chat/server.hxx"
+#include "pdu/connect.hxx"
+#include "pdu/message.hxx"
+#include "server.hxx"
 #include "tcp/packet.hxx"
 
 bool send_message(const std::shared_ptr<Client> &client, const uint8_t *message,
@@ -197,6 +197,8 @@ int run_server(void) {
 
   std::cout << "Chat server listening on post 8080...\n";
 
+  std::vector<std::thread> tasks;
+
   while (true) {
     sockaddr_in client_address{};
     socklen_t client_length = sizeof(client_address);
@@ -220,10 +222,27 @@ int run_server(void) {
       server.clients.push_back(client);
     }
 
-    std::thread(handle_client, std::ref(server), client).detach();
+    tasks.emplace_back(handle_client, std::ref(server), client);
   }
 
   close(server_fd);
+
+  std::vector<std::shared_ptr<Client>> clients;
+  {
+    std::lock_guard<std::mutex> guard(server.lock);
+    clients = server.clients;
+  }
+
+  for (const std::shared_ptr<Client> &client : clients) {
+    std::lock_guard<std::mutex> guard(client->lock);
+    if (!client->closed.load())
+      shutdown(client->fd, SHUT_RDWR);
+  }
+
+  for (std::thread &task : tasks) {
+    if (task.joinable())
+      task.join();
+  }
 
   return 0;
 }

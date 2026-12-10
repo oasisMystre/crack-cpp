@@ -6,7 +6,7 @@
 
 #include <unistd.h>
 
-#include "chat/pdu/client_info.hxx"
+#include "pdu/client_info.hxx"
 
 struct Client {
   const int fd;

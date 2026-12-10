@@ -1,7 +1,8 @@
 #pragma once 
 
-#include "chat/pdu/serializer.hxx"
 #include <string>
+
+#include "pdu/serializer.hxx"
 
 class Connect : public Serializer {
 

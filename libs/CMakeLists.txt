@@ -1,0 +1,5 @@
+add_subdirectory(async)
+add_subdirectory(encoding)
+add_subdirectory(graphics)
+add_subdirectory(pdu)
+add_subdirectory(tcp)

@@ -1,8 +1,8 @@
 #include <cstdint>
 #include <string>
 
-#include "chat/pdu/client_info.hxx"
-#include "chat/pdu/message.hxx"
+#include "pdu/client_info.hxx"
+#include "pdu/message.hxx"
 #include "encoding/error.hxx"
 
 Message::Message(const std::string &text, ClientInfo client_info)

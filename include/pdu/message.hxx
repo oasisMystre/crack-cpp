@@ -1,8 +1,8 @@
-#pragma once 
+#pragma once
 
 #include <string>
 
-#include "chat/pdu/client_info.hxx"
+#include "pdu/client_info.hxx"
 #include "serializer.hxx"
 
 class Message : public Serializer {
