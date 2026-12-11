@@ -7,11 +7,11 @@
 #include "chess/sdl/destroyer.hxx"
 #include "chess/sdl/manager.hxx"
 #include "chess/sdl/sprite.hxx"
-#include "manager.hxx"
 
 class Renderer {
 private:
-  bool running, initialized;
+  bool running{false};
+  bool initialized{false};
 
   std::unique_ptr<SDL_Window, WindowDestroyer> window;
   std::unique_ptr<SDL_Renderer, RendererDestroyer> renderer;

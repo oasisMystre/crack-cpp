@@ -1,7 +1,5 @@
 #include <SDL3/SDL.h>
 #include <iostream>
-#include <memory>
-#include <unistd.h>
 
 #include "chess/sdl/manager.hxx"
 #include "chess/sdl/renderer.hxx"
@@ -21,6 +19,7 @@ Renderer::~Renderer() {
 
     SDL_Quit();
     initialized = false;
+    running = false;
   }
 }
 
@@ -36,18 +35,18 @@ bool Renderer::init() {
       CHESS_APP_TITLE, kInitialWindowWidth, kInitialWindowHeight,
       SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY));
 
-  SDL_SetWindowMaximumSize(window.get(), kMinimumWindowWidth,
-                           kInitialWindowHeight);
-
   if (window == nullptr) {
     std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << '\n';
     return false;
   }
 
+  SDL_SetWindowMinimumSize(window.get(), kMinimumWindowWidth,
+                           kMinimumWindowHeight);
+
   renderer.reset(SDL_CreateRenderer(window.get(), nullptr));
 
   if (renderer == nullptr) {
-    std::cerr << "SDL_CreateRenderer failed " << SDL_GetError() << '\n';
+    std::cerr << "SDL_CreateRenderer failed: " << SDL_GetError() << '\n';
     return false;
   }
 
@@ -60,6 +59,10 @@ bool Renderer::init() {
 }
 
 int Renderer::run(RendererManager &manager) {
+  if (!initialized || window == nullptr || renderer == nullptr) {
+    return -1;
+  }
+
   SDL_Event event;
 
   while (running) {
@@ -76,9 +79,9 @@ int Renderer::run(RendererManager &manager) {
 
 void Renderer::render(RendererManager &manager) noexcept {
   int windowWidth = kInitialWindowWidth;
-  int windowHeight = kMinimumWindowHeight;
+  int windowHeight = kInitialWindowHeight;
   int currentRendererOutputWidth = kInitialWindowWidth;
-  int currentRendererOutputHeight = kMinimumWindowHeight;
+  int currentRendererOutputHeight = kInitialWindowHeight;
 
   SDL_GetWindowSize(window.get(), &windowWidth, &windowHeight);
   SDL_GetCurrentRenderOutputSize(renderer.get(), &currentRendererOutputWidth,
@@ -94,6 +97,7 @@ void Renderer::render(RendererManager &manager) noexcept {
                            : 1.0f;
 
   SDL_SetRenderScale(renderer.get(), scaleX, scaleY);
+  SDL_SetRenderDrawColor(renderer.get(), 36, 40, 48, 255);
   SDL_RenderClear(renderer.get());
 
   if (!manager.draw()) {
@@ -105,7 +109,7 @@ void Renderer::render(RendererManager &manager) noexcept {
 
 bool Renderer::draw_sprite(Sprite2D &sprite2d, uint8_t index,
                            SDL_FRect *destination) noexcept {
-  return sprite2d.draw(renderer.get(), 0, destination);
+  return sprite2d.draw(renderer.get(), index, destination);
 }
 
 void Renderer::handle_event(const SDL_Event &event) noexcept {

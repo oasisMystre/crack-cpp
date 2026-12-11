@@ -12,8 +12,9 @@ target_sources(ChessLibrary
     src/ui/draw_piece.cxx
 )
 
-add_compile_definitions(ChessLibrary
-    RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources"
+target_compile_definitions(ChessLibrary
+  PRIVATE
+    RESOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources"
 )
 
 target_include_directories(ChessLibrary

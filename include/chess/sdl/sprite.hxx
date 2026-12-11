@@ -13,16 +13,16 @@ private:
   std::string path;
 
   int width = 0, height = 0;
-  int boxWidth = 0, boxHeight = 0;
+  float boxWidth = 0.0f, boxHeight = 0.0f;
 
   std::unique_ptr<SDL_Surface, SurfaceDestroyer> spriteSurface;
   std::unique_ptr<SDL_Texture, TextureDestroyer> spriteTexture;
+  SDL_Renderer *cachedRenderer = nullptr;
 
   [[nodiscard]] bool init() noexcept;
 
 public:
-  explicit Sprite2D(const std::string &path, uint16_t boxWidth,
-                    uint16_t boxHeight);
+  explicit Sprite2D(const std::string &path, float boxWidth, float boxHeight);
   ~Sprite2D();
 
   Sprite2D(const Sprite2D &) = delete;

@@ -16,14 +16,14 @@ struct RendererDestroyer {
 };
 
 struct SurfaceDestroyer {
-  void operator()(SDL_Surface *surface) {
+  void operator()(SDL_Surface *surface) const noexcept {
     if (surface != nullptr)
       SDL_DestroySurface(surface);
   }
 };
 
 struct TextureDestroyer {
-  void operator()(SDL_Texture *texture) {
+  void operator()(SDL_Texture *texture) const noexcept {
     if (texture != nullptr)
       SDL_DestroyTexture(texture);
   }
