@@ -22,9 +22,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "chat/server.hxx"
 #include "pdu/connect.hxx"
 #include "pdu/message.hxx"
-#include "server.hxx"
 #include "tcp/packet.hxx"
 
 bool send_message(const std::shared_ptr<Client> &client, const uint8_t *message,

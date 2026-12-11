@@ -9,25 +9,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_subdirectory(libs)
-
-add_executable(main)
-
-target_sources(main
-  PRIVATE
-    src/main.cpp
-    src/chat/client.cxx
-    src/chat/server.cxx
-)
-
-target_link_libraries(main
-  PRIVATE 
-    AsyncLibrary 
-    EncodingLibrary
-    PduLibrary
-    TcpLibrary
-)
-
+add_subdirectory(bins)
 
 # Testing
 enable_testing()
 add_subdirectory(tests)
+

@@ -19,7 +19,7 @@
 #include <unistd.h>
 #include <vector>
 
-#include "client.hxx"
+#include "chat/client.hxx"
 #include "pdu/connect.hxx"
 #include "pdu/message.hxx"
 #include "tcp/packet.hxx"
