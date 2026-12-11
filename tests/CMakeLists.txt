@@ -6,6 +6,7 @@ add_executable(unit_tests
   pdu/client_info_test.cxx
 
   async/utility_test.cxx
+  chess/chess_test.cxx
 )
 
 
@@ -16,6 +17,7 @@ target_link_libraries(unit_tests
     EncodingLibrary 
     PduLibrary 
     TcpLibrary
+    ChessEngine
 )
 
 include(GoogleTest)
