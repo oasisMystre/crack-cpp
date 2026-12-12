@@ -7,12 +7,12 @@ template <typename T> Vector3<T>::Vector3(T x, T y, T z) : x(x), y(y), z(z) {}
 
 template <typename T>
 Vector3<T> Vector3<T>::operator+(const Vector3 &other) const {
-  return {x + other.x, y + other.y, z + other.z};
+  return Vector3{x + other.x, y + other.y, z + other.z};
 }
 
 template <typename T>
 Vector3<T> Vector3<T>::operator-(const Vector3 &other) const {
-  return {
+  return Vector3{
       x - other.x,
       y - other.y,
       z - other.z,
@@ -20,11 +20,11 @@ Vector3<T> Vector3<T>::operator-(const Vector3 &other) const {
 }
 
 template <typename T> Vector3<T> Vector3<T>::operator*(T scaler) const {
-  return {x * scaler, y * scaler, z * scaler};
+  return Vector3{x * scaler, y * scaler, z * scaler};
 }
 
 template <typename T> Vector3<T> Vector3<T>::operator/(T scaler) const {
-  return {x / scaler, y / scaler, z / scaler};
+  return Vector3{x / scaler, y / scaler, z / scaler};
 }
 
 template <typename T> Vector3<T> &Vector3<T>::operator+=(const Vector3 &other) {
@@ -44,7 +44,7 @@ template <typename T> Vector3<T> &Vector3<T>::operator-=(const Vector3 &other) {
 }
 
 template <typename T> Vector3<T> Vector3<T>::cross(const Vector3 &other) const {
-  return {
+  return Vector3{
       y * other.z - z * other.y,
       z * other.x - x * other.z,
       x * other.y - y * other.x,
@@ -67,10 +67,10 @@ template <typename T> Vector3<T> Vector3<T>::normalize() const {
   T magnitude = length();
 
   if (magnitude == 0) {
-    return {0, 0, 0};
+    return Vector3{0, 0, 0};
   }
 
-  return {x / magnitude, y / magnitude, z / magnitude};
+  return Vector3{x / magnitude, y / magnitude, z / magnitude};
 }
 
 template <typename T>

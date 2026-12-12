@@ -7,12 +7,12 @@ template <typename T> Vector2<T>::Vector2(T x, T y) : x(x), y(y) {}
 
 template <typename T>
 Vector2<T> Vector2<T>::operator+(const Vector2 &other) const {
-  return {x + other.x, y + other.y};
+  return Vector2{x + other.x, y + other.y};
 }
 
 template <typename T>
 Vector2<T> Vector2<T>::operator-(const Vector2 &other) const {
-  return {
+  return Vector2{
       x - other.x,
       y - other.y,
 
@@ -20,11 +20,11 @@ Vector2<T> Vector2<T>::operator-(const Vector2 &other) const {
 }
 
 template <typename T> Vector2<T> Vector2<T>::operator*(T scaler) const {
-  return {x * scaler, y * scaler};
+  return Vector2{x * scaler, y * scaler};
 }
 
 template <typename T> Vector2<T> Vector2<T>::operator/(T scaler) const {
-  return {x / scaler, y / scaler};
+  return Vector2{x / scaler, y / scaler};
 }
 
 template <typename T> Vector2<T> &Vector2<T>::operator+=(const Vector2 &other) {
@@ -61,10 +61,10 @@ template <typename T> Vector2<T> Vector2<T>::normalize() const {
   T magnitude = length();
 
   if (magnitude == 0) {
-    return {0, 0};
+    return Vector2{0, 0};
   }
 
-  return {x / magnitude, y / magnitude};
+  return Vector2{x / magnitude, y / magnitude};
 }
 
 template <typename T>
@@ -81,5 +81,3 @@ template <typename T> void Vector2<T>::debug() const {
 
 template class Vector2<float>;
 template class Vector2<double>;
-
-
