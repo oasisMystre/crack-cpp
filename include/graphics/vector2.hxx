@@ -5,7 +5,7 @@ private:
   T x, y;
 
 public:
-  Vector2(T x, T y);
+  explicit Vector2(T x, T y);
 
   const T &getX() const;
   const T &getY() const;

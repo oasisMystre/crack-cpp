@@ -5,7 +5,7 @@ private:
   T x, y, z;
 
 public:
-  Vector3(T x, T y, T z);
+  explicit Vector3(T x, T y, T z);
 
   const T &getX() const;
   const T &getY() const;
