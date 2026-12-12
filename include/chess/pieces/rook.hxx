@@ -9,7 +9,7 @@
 
 class Rook final : public Piece {
 public:
-  explicit Rook(Color color) noexcept : Piece(color, PieceType::Rook) {}
+  explicit Rook(Color::Value color) noexcept : Piece(color, PieceType::Rook) {}
 
   [[nodiscard]] std::unique_ptr<Piece> clone() const override;
   [[nodiscard]] std::vector<Move>

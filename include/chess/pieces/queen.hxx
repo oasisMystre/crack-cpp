@@ -9,7 +9,8 @@
 
 class Queen final : public Piece {
 public:
-  explicit Queen(Color color) noexcept : Piece(color, PieceType::Queen) {}
+  explicit Queen(Color::Value color) noexcept
+      : Piece(color, PieceType::Queen) {}
 
   [[nodiscard]] std::unique_ptr<Piece> clone() const override;
   [[nodiscard]] std::vector<Move>

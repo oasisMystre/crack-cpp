@@ -15,7 +15,7 @@ private:
 
 public:
   Square() = default;
-  explicit Square(Position position, Color color) noexcept;
+  explicit Square(Position position, Color::Value color) noexcept;
   ~Square();
 
   Square(const Square &) = delete;

@@ -9,7 +9,8 @@
 
 class Bishop final : public Piece {
 public:
-  explicit Bishop(Color color) noexcept : Piece(color, PieceType::Bishop) {}
+  explicit Bishop(Color::Value color) noexcept
+      : Piece(color, PieceType::Bishop) {}
 
   [[nodiscard]] std::unique_ptr<Piece> clone() const override;
   [[nodiscard]] std::vector<Move>

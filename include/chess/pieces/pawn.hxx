@@ -9,7 +9,7 @@
 
 class Pawn final : public Piece {
 public:
-  explicit Pawn(Color color) noexcept : Piece(color, PieceType::Pawn) {}
+  explicit Pawn(Color::Value color) noexcept : Piece(color, PieceType::Pawn) {}
 
   [[nodiscard]] std::unique_ptr<Piece> clone() const override;
   [[nodiscard]] std::vector<Move>

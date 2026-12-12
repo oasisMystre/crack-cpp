@@ -29,7 +29,7 @@ private:
   void initializeSquares();
 
 public:
-  Board() = default;
+  explicit Board();
   ~Board() = default;
 
   Board(const Board &) = delete;
@@ -52,7 +52,7 @@ public:
 
   [[nodiscard]] bool isEmpty(Position position) const noexcept;
   [[nodiscard]] bool hasPieceOfColor(Position position,
-                                     Color coloer) const noexcept;
+                                     Color::Value color) const noexcept;
 
   [[nodiscard]] std::optional<Position> getEnPassantTarget() const noexcept {
     return enPassantTarget;
@@ -61,13 +61,15 @@ public:
     enPassantTarget = target;
   }
 
-  [[nodiscard]] bool isInCheck(Color color) const;
-  [[nodiscard]] bool isSquareAttacked(Position target, Color color) const;
-  [[nodiscard]] std::optional<Position> findKing(Color color) const noexcept;
+  [[nodiscard]] bool isInCheck(Color::Value color) const;
+  [[nodiscard]] bool isSquareAttacked(Position target,
+                                      Color::Value color) const;
+  [[nodiscard]] std::optional<Position>
+  findKing(Color::Value color) const noexcept;
 
   bool applyMoveUnchecked(const Move &move, MoveEntry &record);
-  bool undoMoveUnchecked(const Move &move, MoveEntry &record);
+  bool undoMoveUnchecked(MoveEntry &record);
 
-  [[nodiscard]] std::string positionKey(Color color) const;
+  [[nodiscard]] std::string positionKey(Color::Value color) const;
   [[nodiscard]] bool isInsufficientMaterial() const;
 };

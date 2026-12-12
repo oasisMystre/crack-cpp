@@ -9,7 +9,7 @@
 
 class King final : public Piece {
 public:
-  explicit King(Color color) noexcept : Piece(color, PieceType::King) {}
+  explicit King(Color::Value color) noexcept : Piece(color, PieceType::King) {}
 
   [[nodiscard]] std::unique_ptr<Piece> clone() const override;
   [[nodiscard]] std::vector<Move>

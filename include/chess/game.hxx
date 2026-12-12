@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -22,13 +23,13 @@ private:
   std::unordered_map<std::string, uint32_t> positionCounts;
 
   void refresh();
-  [[nodiscard]] bool isMoveLegal(const Move &candidate) const;
+  [[nodiscard]] bool isMoveLegal(const Move &candidate);
 
 public:
   Game();
 
-  void newGame();
-  void syncAfterManualSetup(Color turn);
+  void reset() noexcept;
+  void syncAfterManualSetup(Color::Value turn) noexcept;
 
   [[nodiscard]] Board &getBoard() noexcept { return board; }
   [[nodiscard]] const Board &getBoard() const noexcept { return board; }
@@ -63,8 +64,8 @@ public:
 
   [[nodiscard]] std::optional<Move> lastMove() const noexcept;
   [[nodiscard]] std::vector<PieceType>
-  capturedPieces(Color capturedColor) const;
+  capturedPieces(Color::Value capturedColor) const noexcept;
 
   [[nodiscard]] std::string statusText() const;
-  [[nodiscard]] int materialAdvantage(Color perspective) const noexcept;
+  [[nodiscard]] int materialAdvantage(Color::Value perspective) const noexcept;
 };

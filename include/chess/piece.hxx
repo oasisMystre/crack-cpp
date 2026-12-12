@@ -13,7 +13,7 @@ class Board;
 
 class Piece {
 public:
-  using Direction = std::pair<uint8_t, uint8_t>;
+  using Direction = std::pair<int8_t, int8_t>;
 
 private:
   PieceType type;
@@ -23,7 +23,7 @@ private:
 
 protected:
   static void collectSlidingMoves(const Board &board, Position from,
-                                  Color color,
+                                  Color::Value ownColor,
                                   std::span<const Direction> directions,
                                   std::vector<Move> &moves);
 
@@ -32,7 +32,7 @@ protected:
                   std::span<const Direction> directions);
 
 public:
-  Piece(Color color, PieceType type) noexcept;
+  Piece(Color::Value color, PieceType type) noexcept;
   virtual ~Piece() = default;
 
   Piece(const Piece &) = delete;
@@ -64,5 +64,5 @@ public:
   [[nodiscard]] virtual char algebraicLetter() const noexcept = 0;
 
   [[nodiscard]] static std::unique_ptr<Piece> create(PieceType type,
-                                                     Color color);
+                                                     Color::Value color);
 };
